@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:9.0
+WORKDIR /src/backend
+
+ENV DOTNET_NOLOGO=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+    NUGET_XMLDOC_MODE=skip \
+    PATH="$PATH:/root/.dotnet/tools"
+
+# ติดตั้ง EF CLI (พอ) — ไม่ต้องติดตั้ง dotnet-watch
+RUN dotnet tool install dotnet-ef --version 9.0.0 --tool-path /root/.dotnet/tools
+
+# ต่อด้วย COPY/RESTORE/BUILD ของโปรเจกต์ตามที่คุณมี
+# COPY ./backend/ ./
+# RUN dotnet restore
+# RUN dotnet build

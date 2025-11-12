@@ -1,0 +1,63 @@
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mssql_data:
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dockerday2-part2-db-1
+    restart: always
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong@Passw0rd"   # ต้องแข็งแรงพอ
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "127.0.0.1,1433", "-U", "sa", "-P", "YourStrong@Passw0rd", "-No", "-C", "-Q", "SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5001:80"
+    volumes:
+      - ./backend:/src/backend
+      - /src/backend/obj/
+      - /src/backend/bin/
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # ❗ ใส่ค่า connection string ให้เป็น "บรรทัดเดียว" เท่านั้น
+      - ConnectionStrings__DefaultConnection=Server=db,1433;Database=MyApp;User Id=sa;Password=YourStrong@Passw0rd;Encrypt=False;TrustServerCertificate=True
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    restart: always
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    networks:
+      - app-network
